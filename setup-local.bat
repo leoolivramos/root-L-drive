@@ -7,8 +7,8 @@ echo   SETUP LOCAL DEVELOPMENT
 echo ========================================
 echo.
 
-REM 1. Subir MongoDB, MinIO e Redis
-echo [1/5] Iniciando MongoDB, MinIO e Redis...
+REM 1. Subir MongoDB, Silo e Redis
+echo [1/5] Iniciando MongoDB, Silo e Redis...
 docker-compose -f docker-compose.dev.yml up -d
 echo.
 echo Aguardando servicos ficarem prontos...
@@ -76,8 +76,8 @@ echo   npm run dev
 echo.
 echo Servicos ja estao rodando:
 echo   - MongoDB: localhost:27017
-echo   - MinIO: localhost:9000
-echo   - MinIO Console: localhost:9001 (user: minioadmin / pass: minioadmin)
+echo   - Silo: localhost:9000
+echo   - Silo Console: localhost:9001 (user: minioadmin / pass: minioadmin)
 echo   - Redis: localhost:6379
 echo.
 echo [5/5] Deseja iniciar Backend + Celery + Frontend agora?

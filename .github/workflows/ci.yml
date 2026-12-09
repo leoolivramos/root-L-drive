@@ -180,4 +180,4 @@ jobs:
           MONGODB_HOST: "localhost"
           CELERY_BROKER_URL: "memory://"
           CELERY_RESULT_BACKEND: "cache+memory://"
-          MINIO_ENDPOINT: "localhost:9000"
+          SILO_ENDPOINT: "localhost:9000"

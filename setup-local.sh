@@ -3,8 +3,8 @@
 
 echo "🚀 Setup Local Development..."
 
-# 1. Subir MongoDB, MinIO e Redis
-echo "📦 Iniciando MongoDB, MinIO e Redis..."
+# 1. Subir MongoDB, Silo e Redis
+echo "📦 Iniciando MongoDB, Silo e Redis..."
 docker-compose -f docker-compose.dev.yml up -d
 
 echo "⏳ Aguardando serviços ficarem prontos..."
@@ -59,6 +59,6 @@ echo "3. Terminal 3 (Frontend): cd frontend && npm run dev"
 echo ""
 echo "Services já estão rodando:"
 echo "  - MongoDB: localhost:27017"
-echo "  - MinIO: localhost:9000 (Console: localhost:9001)"
+echo "  - Silo: localhost:9000 (Console: localhost:9001)"
 echo "  - Redis: localhost:6379"
 echo ""

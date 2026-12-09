@@ -10,13 +10,13 @@ services:
       JWT_EXPIRE_MINUTES: 1440
       MONGODB_URI: mongodb://admin:change-me-secure-password@mongo:27017
       MONGODB_DB_NAME: private_drive
-      MINIO_ENDPOINT: minio:9000
-      MINIO_ACCESS_KEY: minioadmin
-      MINIO_SECRET_KEY: minioadmin
-      MINIO_SECURE: "false"
-      MINIO_BUCKET_NAME: private-drive
-      MINIO_FORCE_SSE: "false"
-      MINIO_SSE_STRICT: "false"
+      SILO_ENDPOINT: silo:9000
+      SILO_ACCESS_KEY: minioadmin
+      SILO_SECRET_KEY: minioadmin
+      SILO_SECURE: "false"
+      SILO_BUCKET_NAME: private-drive
+      SILO_FORCE_SSE: "false"
+      SILO_SSE_STRICT: "false"
       FILE_ENCRYPTION_KEY_BASE64: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       CORS_ALLOW_ORIGINS: http://localhost:5173,http://frontend:5173
       BACKEND_PUBLIC_URL: http://localhost:8000
@@ -26,7 +26,7 @@ services:
       - "8000:8000"
     depends_on:
       - mongo
-      - minio
+      - silo
       - redis
 
   celery_worker:
@@ -41,19 +41,19 @@ services:
       JWT_EXPIRE_MINUTES: 1440
       MONGODB_URI: mongodb://admin:change-me-secure-password@mongo:27017
       MONGODB_DB_NAME: private_drive
-      MINIO_ENDPOINT: minio:9000
-      MINIO_ACCESS_KEY: minioadmin
-      MINIO_SECRET_KEY: minioadmin
-      MINIO_SECURE: "false"
-      MINIO_BUCKET_NAME: private-drive
-      MINIO_FORCE_SSE: "false"
-      MINIO_SSE_STRICT: "false"
+      SILO_ENDPOINT: silo:9000
+      SILO_ACCESS_KEY: minioadmin
+      SILO_SECRET_KEY: minioadmin
+      SILO_SECURE: "false"
+      SILO_BUCKET_NAME: private-drive
+      SILO_FORCE_SSE: "false"
+      SILO_SSE_STRICT: "false"
       FILE_ENCRYPTION_KEY_BASE64: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
     depends_on:
       - mongo
-      - minio
+      - silo
       - redis
 
   frontend:
@@ -80,9 +80,9 @@ services:
     volumes:
       - mongo_data:/data/db
 
-  minio:
-    image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    container_name: private-drive-minio
+  silo:
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z
+    container_name: private-drive-silo
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
@@ -91,7 +91,12 @@ services:
       - "9000:9000"
       - "9001:9001"
     volumes:
-      - minio_data:/data
+      - silo_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
   redis:
     image: redis:7.2-alpine
@@ -103,5 +108,5 @@ services:
 
 volumes:
   mongo_data:
-  minio_data:
+  silo_data:
   redis_data:

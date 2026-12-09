@@ -17,9 +17,9 @@ services:
       timeout: 5s
       retries: 5
 
-  minio:
-    image: minio/minio:latest
-    container_name: private-driver-minio-dev
+  silo:
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z
+    container_name: private-driver-silo-dev
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -28,9 +28,9 @@ services:
       MINIO_ROOT_PASSWORD: minioadmin
     command: server /data --console-address ":9001"
     volumes:
-      - minio_data_dev:/data
+      - silo_data_dev:/data
     healthcheck:
-      test: curl -f http://localhost:9000/minio/health/live
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -50,5 +50,5 @@ services:
 
 volumes:
   mongo_data_dev:
-  minio_data_dev:
+  silo_data_dev:
   redis_data_dev:
