@@ -28,7 +28,7 @@ async def app_client():
 
     with patch("app.db.mongodb.get_database", return_value=mock_db), \
          patch("app.db.mongodb.get_client", return_value=mock_client), \
-         patch("app.services.minio_service.MinioService.ensure_bucket_exists", new_callable=AsyncMock), \
+         patch("app.services.silo_storage_service.SiloStorageService.ensure_bucket_exists", new_callable=AsyncMock), \
          patch("app.services.file_cleanup_service.run_trash_cleanup_loop", new_callable=AsyncMock):
         async with AsyncClient(
             transport=ASGITransport(app=app),
