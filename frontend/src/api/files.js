@@ -67,14 +67,14 @@ export async function uploadToPresignedUrl(uploadUrl, file, onProgress) {
 export async function completeUpload({
   name,
   folderId,
-  minioKey,
+  storageKey,
   size,
   mimeType,
 }) {
   const { data } = await apiClient.post("/files/complete", {
     name,
     folder_id: folderId,
-    minio_key: minioKey,
+    storage_key: storageKey,
     size,
     mime_type: mimeType,
   });
