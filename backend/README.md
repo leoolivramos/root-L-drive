@@ -6,7 +6,7 @@ API responsável por autenticação, gestão de arquivos/pastas, notificações,
 
 - FastAPI
 - Motor (MongoDB async)
-- MinIO SDK
+- Silo Object Storage (S3 compatível via `ObjectStorageService` / `SiloStorageService`)
 - python-jose (JWT)
 - passlib/bcrypt
 - cryptography (AES-GCM)
@@ -21,7 +21,7 @@ O backend expõe as regras de negócio centrais do produto e centraliza:
 - geração de script Python de instalação do agente
 - envio de comandos para o agente via WebSocket com correlação por `request_id`
 - persistência em MongoDB de usuários, arquivos, compartilhamentos, API Keys e máquinas
-- criptografia obrigatória dos arquivos antes de salvar no MinIO
+- criptografia obrigatória dos arquivos antes de salvar no Silo
 
 ## Execução local
 
@@ -40,10 +40,10 @@ API docs: http://localhost:8000/docs
 - `JWT_SECRET_KEY`
 - `MONGODB_URI`
 - `MONGODB_DB_NAME`
-- `MINIO_ENDPOINT`
-- `MINIO_ACCESS_KEY`
-- `MINIO_SECRET_KEY`
-- `MINIO_BUCKET_NAME`
+- `SILO_ENDPOINT` (fallback legado: `MINIO_ENDPOINT`)
+- `SILO_ACCESS_KEY` (fallback legado: `MINIO_ACCESS_KEY`)
+- `SILO_SECRET_KEY` (fallback legado: `MINIO_SECRET_KEY`)
+- `SILO_BUCKET_NAME` (fallback legado: `MINIO_BUCKET_NAME`)
 - `FILE_ENCRYPTION_KEY_BASE64`
 - `TRASH_RETENTION_DAYS`
 - `TRASH_CLEANUP_INTERVAL_SECONDS`
@@ -60,13 +60,13 @@ Fluxo:
 
 1. Backend recebe o arquivo.
 2. Backend criptografa com AES-GCM.
-3. Backend salva bytes criptografados no MinIO.
+3. Backend salva bytes criptografados no Silo.
 4. Backend salva metadados no Mongo.
 
 Download/preview:
 
 - `GET /api/v1/files/{file_id}/download`
-- Backend lê do MinIO, decripta e devolve conteúdo em claro para o cliente autenticado.
+- Backend lê do Silo, decripta e devolve conteúdo em claro para o cliente autenticado.
 - `GET /api/v1/files/{file_id}/preview-proxy-url`
 - `GET /api/v1/public/previews/{token}`
 - Backend emite uma URL pública temporária assinada para visualização em viewers externos, como o Google.

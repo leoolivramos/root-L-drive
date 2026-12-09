@@ -7,7 +7,7 @@ Sistema de armazenamento de arquivos com autenticação, organização por pasta
 - Frontend: React + Vite
 - Backend: FastAPI (assíncrono)
 - Banco: MongoDB (Motor)
-- Storage: MinIO (S3 compatível)
+- Storage: Silo (`pgsty/silo`, S3 compatível)
 - Fila assíncrona: Celery + Redis
 - IA (RAG/Visão): SentenceTransformers + CLIP
 - Integrações: API Keys e agentes locais por WebSocket
@@ -37,7 +37,7 @@ Ambiente principal:
 docker compose up --build
 ```
 
-Ambiente de desenvolvimento (Mongo + MinIO + Redis):
+Ambiente de desenvolvimento (Mongo + Silo + Redis):
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d
@@ -78,8 +78,8 @@ npm run dev
 
 - Frontend: http://localhost:5173
 - Backend docs: http://localhost:8000/docs
-- MinIO API: http://localhost:9000
-- MinIO Console: http://localhost:9001
+- Silo API: http://localhost:9000
+- Silo Console: http://localhost:9001
 - Redis: localhost:6379
 
 ## Funcionalidades implementadas
@@ -89,7 +89,7 @@ npm run dev
 - Upload com barra de progresso
 - Lixeira (soft delete) com limpeza automática após 30 dias
 - Compartilhamento por link público com expiração opcional e senha opcional
-- Criptografia obrigatória no backend antes de persistir no MinIO (AES-GCM)
+- Criptografia obrigatória no backend antes de persistir no Silo (AES-GCM)
 - Download e preview com decriptação transparente no backend
 - Busca semântica de documentos (RAG)
 - Auto-tagging de imagens com score de confiança
