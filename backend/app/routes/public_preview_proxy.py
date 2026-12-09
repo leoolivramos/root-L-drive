@@ -12,9 +12,9 @@ from app.repositories.mongo_file_repository import MongoFileRepository
 from app.repositories.mongo_folder_repository import MongoFolderRepository
 from app.repositories.mongo_notification_repository import MongoNotificationRepository
 from app.services.file_service import FileService
-from app.services.minio_service import MinioService
 from app.services.preview_proxy_service import PreviewProxyService
 from app.services.server_crypto_service import ServerCryptoService
+from app.services.silo_storage_service import get_storage_service
 
 
 router = APIRouter(prefix="/public/previews", tags=["public-previews"])
@@ -30,7 +30,7 @@ def get_preview_file_service() -> FileService:
         file_repo=MongoFileRepository(db),
         folder_repo=MongoFolderRepository(db),
         notification_repo=MongoNotificationRepository(db),
-        minio_service=MinioService(),
+        storage_service=get_storage_service(),
         crypto_service=ServerCryptoService(),
     )
 

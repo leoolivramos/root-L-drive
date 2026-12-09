@@ -10,8 +10,8 @@ from app.schemas.file import FileResponse
 from app.schemas.folder import FolderResponse
 from app.services.file_service import FileService
 from app.services.folder_service import FolderService
-from app.services.minio_service import MinioService
 from app.services.server_crypto_service import ServerCryptoService
+from app.services.silo_storage_service import get_storage_service
 
 
 router = APIRouter(prefix="/favorites", tags=["favorites"])
@@ -23,7 +23,7 @@ def get_file_service() -> FileService:
         file_repo=MongoFileRepository(db),
         folder_repo=MongoFolderRepository(db),
         notification_repo=MongoNotificationRepository(db),
-        minio_service=MinioService(),
+        storage_service=get_storage_service(),
         crypto_service=ServerCryptoService(),
     )
 
@@ -43,7 +43,7 @@ def serialize_file(item) -> FileResponse:
         name=item.name,
         owner_id=item.owner_id,
         folder_id=item.folder_id,
-        minio_key=item.minio_key,
+        storage_key=item.storage_key,
         size=item.size,
         mime_type=item.mime_type,
         original_mime_type=item.original_mime_type,

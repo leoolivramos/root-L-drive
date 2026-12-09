@@ -5,7 +5,7 @@ from app.db.mongodb import get_database
 from app.repositories.mongo_user_repository import MongoUserRepository
 from app.schemas.profile import ProfileResponse, UpdateProfileRequest
 from app.services.profile_service import ProfileService
-from app.services.minio_service import MinioService
+from app.services.silo_storage_service import get_storage_service
 
 
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -70,13 +70,13 @@ async def upload_avatar(file: UploadFile = File(...), current_user=Depends(get_c
             detail="Arquivo muito grande. Máximo 5MB"
         )
 
-    # Upload to MinIO
+    # Upload to Silo
     try:
-        minio_service = MinioService()
-        file_ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+        storage_service = get_storage_service()
+        file_ext = file.filename.split(".")[-1] if file.filename and "." in file.filename else "jpg"
         object_key = f"{current_user.id}/avatar.{file_ext}"
 
-        avatar_url = await minio_service.upload_file(object_key, file_data, file.content_type)
+        avatar_url = await storage_service.upload_file(object_key, file_data, file.content_type)
 
         # Save avatar URL to user profile
         service = get_profile_service()

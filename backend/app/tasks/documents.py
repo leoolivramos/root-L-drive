@@ -31,9 +31,9 @@ def process_document_for_rag(self, file_id: str, mime_type: str, user_id: str):
     try:
         logger.info(f"Iniciando processamento RAG para arquivo {file_id}")
 
-        # Obter dados do arquivo do MinIO (será implementado via minio_service)
+        # Obter dados do arquivo do Silo (via storage_service)
         # Por enquanto, simulamos a chamada
-        # document_bytes = minio_service.get_object_bytes(file_id)
+        # document_bytes = storage_service.get_object_bytes(file_id)
 
         # Verificar se o tipo é suportado
         if not DocumentExtractionService.is_supported(mime_type):

@@ -21,10 +21,10 @@ from app.schemas.file import (
     RequestUploadUrlResponse,
     UploadFileResponse,
 )
-from app.services.server_crypto_service import ServerCryptoService
-from app.services.preview_proxy_service import PreviewProxyService
 from app.services.file_service import FileService
-from app.services.minio_service import MinioService
+from app.services.preview_proxy_service import PreviewProxyService
+from app.services.server_crypto_service import ServerCryptoService
+from app.services.silo_storage_service import get_storage_service
 
 
 router = APIRouter(prefix="/files", tags=["files"])
@@ -36,7 +36,7 @@ def get_file_service() -> FileService:
         file_repo=MongoFileRepository(db),
         folder_repo=MongoFolderRepository(db),
         notification_repo=MongoNotificationRepository(db),
-        minio_service=MinioService(),
+        storage_service=get_storage_service(),
         crypto_service=ServerCryptoService(),
     )
 
@@ -54,7 +54,7 @@ async def upload_file(file: UploadFile = File(...), folder_id: str | None = Form
         name=file_item.name,
         owner_id=file_item.owner_id,
         folder_id=file_item.folder_id,
-        minio_key=file_item.minio_key,
+        storage_key=file_item.storage_key,
         size=file_item.size,
         mime_type=file_item.mime_type,
         original_mime_type=file_item.original_mime_type,
@@ -92,7 +92,7 @@ async def list_files(folder_id: str | None = None, current_user=Depends(get_curr
             name=item.name,
             owner_id=item.owner_id,
             folder_id=item.folder_id,
-            minio_key=item.minio_key,
+            storage_key=item.storage_key,
             size=item.size,
             mime_type=item.mime_type,
             original_mime_type=item.original_mime_type,
@@ -115,7 +115,7 @@ async def set_file_favorite(file_id: str, payload: SetFavoriteRequest, current_u
         name=file_item.name,
         owner_id=file_item.owner_id,
         folder_id=file_item.folder_id,
-        minio_key=file_item.minio_key,
+        storage_key=file_item.storage_key,
         size=file_item.size,
         mime_type=file_item.mime_type,
         original_mime_type=file_item.original_mime_type,
@@ -142,7 +142,7 @@ async def list_trash_files(current_user=Depends(get_current_user), limit: int = 
             name=item.name,
             owner_id=item.owner_id,
             folder_id=item.folder_id,
-            minio_key=item.minio_key,
+            storage_key=item.storage_key,
             size=item.size,
             mime_type=item.mime_type,
             original_mime_type=item.original_mime_type,

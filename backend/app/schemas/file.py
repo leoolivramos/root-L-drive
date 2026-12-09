@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Optional, List
+from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 
 class TagInfo(BaseModel):
@@ -25,7 +25,7 @@ class RequestUploadUrlRequest(BaseModel):
 
 class RequestUploadUrlResponse(BaseModel):
     upload_url: str
-    minio_key: str
+    storage_key: str
     expires_in: int
 
 
@@ -34,7 +34,7 @@ class UploadFileResponse(BaseModel):
     name: str
     owner_id: str
     folder_id: str | None
-    minio_key: str
+    storage_key: str
     size: int
     mime_type: str
     original_mime_type: str | None = None
@@ -63,7 +63,10 @@ class RequestPreviewProxyUrlResponse(BaseModel):
 class CompleteUploadRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     folder_id: str | None = None
-    minio_key: str = Field(min_length=1)
+    storage_key: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("storage_key", "minio_key"),
+    )
     size: int = Field(ge=0)
     mime_type: str = Field(default="application/octet-stream")
 
@@ -73,7 +76,7 @@ class FileResponse(BaseModel):
     name: str
     owner_id: str
     folder_id: str | None
-    minio_key: str
+    storage_key: str
     size: int
     mime_type: str
     original_mime_type: str | None = None

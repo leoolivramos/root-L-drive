@@ -11,8 +11,8 @@ from app.repositories.mongo_folder_repository import MongoFolderRepository
 from app.repositories.mongo_share_link_repository import MongoShareLinkRepository
 from app.schemas.share import ShareLinkDownloadRequest, ShareLinkPublicInfoResponse
 from app.services.server_crypto_service import ServerCryptoService
-from app.services.minio_service import MinioService
 from app.services.share_service import ShareService
+from app.services.silo_storage_service import get_storage_service
 
 
 router = APIRouter(prefix="/public/shares", tags=["public-shares"])
@@ -24,7 +24,7 @@ def get_public_share_service() -> ShareService:
         file_repo=MongoFileRepository(db),
         folder_repo=MongoFolderRepository(db),
         share_repo=MongoShareLinkRepository(db),
-        minio_service=MinioService(),
+        storage_service=get_storage_service(),
         crypto_service=ServerCryptoService(),
         public_base_url=settings.frontend_public_url,
     )

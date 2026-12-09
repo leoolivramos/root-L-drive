@@ -11,7 +11,7 @@ class FileRepository(ABC):
         name: str,
         owner_id: str,
         folder_id: str | None,
-        minio_key: str,
+        storage_key: str,
         size: int,
         mime_type: str,
         original_mime_type: str | None = None,

@@ -3,18 +3,18 @@ from datetime import datetime, timedelta, timezone
 
 from app.core.config import settings
 from app.domain.repositories.file_repository import FileRepository
-from app.services.minio_service import MinioService
+from app.domain.storage.object_storage import ObjectStorageService
 
 
 class FileCleanupService:
     def __init__(
         self,
         file_repo: FileRepository,
-        minio_service: MinioService,
+        storage_service: ObjectStorageService,
         retention_days: int,
     ) -> None:
         self.file_repo = file_repo
-        self.minio_service = minio_service
+        self.storage_service = storage_service
         self.retention_days = max(1, retention_days)
 
     async def cleanup_once(self, batch_size: int = 200) -> int:
@@ -23,7 +23,7 @@ class FileCleanupService:
 
         deleted_count = 0
         for file_item in expired_files:
-            await self.minio_service.delete_object(file_item.minio_key)
+            await self.storage_service.delete_object(file_item.storage_key)
             removed = await self.file_repo.hard_delete_by_id(file_item.id)
             if removed:
                 deleted_count += 1

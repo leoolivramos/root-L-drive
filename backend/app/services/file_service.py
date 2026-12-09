@@ -4,15 +4,15 @@ from uuid import uuid4
 from fastapi import HTTPException, status
 from fastapi import UploadFile
 
+from app.celery_app import celery_app  # noqa: F401
 from app.domain.entities.file import FileEntity
 from app.domain.repositories.file_repository import FileRepository
 from app.domain.repositories.folder_repository import FolderRepository
 from app.domain.repositories.notification_repository import NotificationRepository
+from app.domain.storage.object_storage import ObjectStorageService
+from app.services.document_extraction_service import DocumentExtractionService
 from app.services.server_crypto_service import ServerCryptoService
 from app.services.stream_utils import InMemoryObjectStream
-from app.services.minio_service import MinioService
-from app.services.document_extraction_service import DocumentExtractionService
-from app.celery_app import celery_app
 
 
 class FileService:
@@ -21,13 +21,13 @@ class FileService:
         file_repo: FileRepository,
         folder_repo: FolderRepository,
         notification_repo: NotificationRepository,
-        minio_service: MinioService,
+        storage_service: ObjectStorageService,
         crypto_service: ServerCryptoService,
     ) -> None:
         self.file_repo = file_repo
         self.folder_repo = folder_repo
         self.notification_repo = notification_repo
-        self.minio_service = minio_service
+        self.storage_service = storage_service
         self.crypto_service = crypto_service
 
     async def upload_file(self, owner_id: str, file: UploadFile, folder_id: str | None) -> FileEntity:
@@ -42,7 +42,7 @@ class FileService:
         payload = await file.read()
         encrypted_payload, algorithm, nonce = self.crypto_service.encrypt_bytes(payload)
 
-        await self.minio_service.put_object_bytes(
+        await self.storage_service.put_object_bytes(
             object_key=object_key,
             payload=encrypted_payload,
             content_type="application/octet-stream",
@@ -52,7 +52,7 @@ class FileService:
             name=safe_name,
             owner_id=owner_id,
             folder_id=folder_id,
-            minio_key=object_key,
+            storage_key=object_key,
             size=len(payload),
             mime_type="application/octet-stream",
             original_mime_type=file.content_type or "application/octet-stream",
@@ -93,15 +93,15 @@ class FileService:
 
         safe_name = Path(filename).name
         object_key = f"{owner_id}/{folder_id or 'root'}/{uuid4().hex}-{safe_name}"
-        upload_url = await self.minio_service.generate_upload_url(object_key)
-        return {"upload_url": upload_url, "minio_key": object_key, "expires_in": 900}
+        upload_url = await self.storage_service.generate_upload_url(object_key)
+        return {"upload_url": upload_url, "storage_key": object_key, "expires_in": 900}
 
     async def complete_upload(
         self,
         owner_id: str,
         name: str,
         folder_id: str | None,
-        minio_key: str,
+        storage_key: str,
         size: int,
         mime_type: str,
     ) -> FileEntity:
@@ -113,7 +113,7 @@ class FileService:
                     detail="Folder not found",
                 )
 
-        if not minio_key.startswith(f"{owner_id}/"):
+        if not storage_key.startswith(f"{owner_id}/"):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid object key",
@@ -123,7 +123,7 @@ class FileService:
             name=name,
             owner_id=owner_id,
             folder_id=folder_id,
-            minio_key=minio_key,
+            storage_key=storage_key,
             size=size,
             mime_type=mime_type,
         )
@@ -153,7 +153,7 @@ class FileService:
         if file_item is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
 
-        download_url = await self.minio_service.generate_download_url(file_item.minio_key)
+        download_url = await self.storage_service.generate_download_url(file_item.storage_key)
         return {
             "download_url": download_url,
             "expires_in": 900,
@@ -166,7 +166,7 @@ class FileService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
 
         if file_item.is_encrypted and file_item.encryption_nonce:
-            encrypted_payload = await self.minio_service.get_object_bytes(file_item.minio_key)
+            encrypted_payload = await self.storage_service.get_object_bytes(file_item.storage_key)
             plain_payload = self.crypto_service.decrypt_bytes(encrypted_payload, file_item.encryption_nonce)
             return (
                 InMemoryObjectStream(plain_payload),
@@ -174,7 +174,7 @@ class FileService:
                 file_item.original_mime_type or "application/octet-stream",
             )
 
-        stream = await self.minio_service.get_object_stream(file_item.minio_key)
+        stream = await self.storage_service.get_object_stream(file_item.storage_key)
         return stream, file_item.name, file_item.mime_type
 
     async def delete_file(self, owner_id: str, file_id: str) -> None:
@@ -238,7 +238,7 @@ class FileService:
         if file_item is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found in trash")
 
-        await self.minio_service.delete_object(file_item.minio_key)
+        await self.storage_service.delete_object(file_item.storage_key)
         deleted = await self.file_repo.hard_delete_by_id(file_id=file_id)
         if not deleted:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found in trash")
@@ -265,12 +265,12 @@ class FileService:
             return
 
         try:
-            # Ler arquivo do MinIO para passar para a task
+            # Ler arquivo do Silo para passar para a task
             file_item = await self.file_repo.get_by_id(file_id, owner_id)
             if not file_item:
                 return
 
-            document_bytes = await self.minio_service.get_object_bytes(file_item.minio_key)
+            document_bytes = await self.storage_service.get_object_bytes(file_item.storage_key)
             if file_item.is_encrypted and file_item.encryption_nonce:
                 document_bytes = self.crypto_service.decrypt_bytes(document_bytes, file_item.encryption_nonce)
 
@@ -323,12 +323,12 @@ class FileService:
             return
 
         try:
-            # Ler imagem do MinIO
+            # Ler imagem do Silo
             file_item = await self.file_repo.get_by_id(file_id, owner_id)
             if not file_item:
                 return
 
-            image_bytes = await self.minio_service.get_object_bytes(file_item.minio_key)
+            image_bytes = await self.storage_service.get_object_bytes(file_item.storage_key)
             if file_item.is_encrypted and file_item.encryption_nonce:
                 image_bytes = self.crypto_service.decrypt_bytes(image_bytes, file_item.encryption_nonce)
 

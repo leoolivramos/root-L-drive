@@ -21,7 +21,7 @@ from app.routes.search import router as search_router
 from app.routes.shares import router as shares_router
 from app.routes.processing import router as processing_router
 from app.services.file_cleanup_service import FileCleanupService, run_trash_cleanup_loop
-from app.services.minio_service import MinioService
+from app.services.silo_storage_service import get_storage_service
 # Importar tasks para registrá-las no Celery
 from app.tasks import documents, images  # noqa: F401
 
@@ -29,7 +29,7 @@ from app.tasks import documents, images  # noqa: F401
 @asynccontextmanager
 async def lifespan(_: FastAPI):
 	cleanup_task = None
-	minio_service = MinioService()
+	storage_service = get_storage_service()
 	db = get_database()
 
 	try:
@@ -59,15 +59,15 @@ async def lifespan(_: FastAPI):
 		print("   Prosseguindo mesmo assim...")
 
 	try:
-		await minio_service.ensure_bucket_exists()
-		print("MinIO bucket criado/verificado com sucesso")
+		await storage_service.ensure_bucket_exists()
+		print("Silo bucket criado/verificado com sucesso")
 	except Exception as e:
-		print(f"Erro ao inicializar MinIO: {e}")
+		print(f"Erro ao inicializar Silo: {e}")
 		print("   Prosseguindo mesmo assim...")
 
 	cleanup_service = FileCleanupService(
 		file_repo=MongoFileRepository(db),
-		minio_service=minio_service,
+		storage_service=storage_service,
 		retention_days=settings.trash_retention_days,
 	)
 	cleanup_task = asyncio.create_task(run_trash_cleanup_loop(cleanup_service))

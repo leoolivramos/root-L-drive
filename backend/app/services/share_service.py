@@ -7,9 +7,9 @@ from app.core.security import hash_password, verify_password
 from app.domain.repositories.file_repository import FileRepository
 from app.domain.repositories.folder_repository import FolderRepository
 from app.domain.repositories.share_link_repository import ShareLinkRepository
+from app.domain.storage.object_storage import ObjectStorageService
 from app.services.server_crypto_service import ServerCryptoService
 from app.services.stream_utils import InMemoryObjectStream
-from app.services.minio_service import MinioService
 
 
 class ShareService:
@@ -18,14 +18,14 @@ class ShareService:
         file_repo: FileRepository,
         folder_repo: FolderRepository,
         share_repo: ShareLinkRepository,
-        minio_service: MinioService,
+        storage_service: ObjectStorageService,
         crypto_service: ServerCryptoService,
         public_base_url: str,
     ) -> None:
         self.file_repo = file_repo
         self.folder_repo = folder_repo
         self.share_repo = share_repo
-        self.minio_service = minio_service
+        self.storage_service = storage_service
         self.crypto_service = crypto_service
         self.public_base_url = public_base_url.rstrip("/")
 
@@ -122,7 +122,7 @@ class ShareService:
                 raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid password")
 
         if file_item.is_encrypted and file_item.encryption_nonce:
-            encrypted_payload = await self.minio_service.get_object_bytes(file_item.minio_key)
+            encrypted_payload = await self.storage_service.get_object_bytes(file_item.storage_key)
             plain_payload = self.crypto_service.decrypt_bytes(encrypted_payload, file_item.encryption_nonce)
             return (
                 InMemoryObjectStream(plain_payload),
@@ -130,7 +130,7 @@ class ShareService:
                 file_item.original_mime_type or "application/octet-stream",
             )
 
-        stream = await self.minio_service.get_object_stream(file_item.minio_key)
+        stream = await self.storage_service.get_object_stream(file_item.storage_key)
         return stream, file_item.name, file_item.mime_type
 
     async def _load_valid_share_and_file(self, token: str):

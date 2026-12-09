@@ -39,7 +39,7 @@ def file_from_mongo(doc: dict) -> FileEntity:
         name=doc["name"],
         owner_id=doc["owner_id"],
         folder_id=doc.get("folder_id"),
-        minio_key=doc["minio_key"],
+        storage_key=doc.get("storage_key") or doc["minio_key"],
         size=doc["size"],
         mime_type=doc["mime_type"],
         original_mime_type=doc.get("original_mime_type"),
