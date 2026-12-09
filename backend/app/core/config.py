@@ -1,6 +1,7 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field
 from urllib.parse import quote_plus
+
+from pydantic import AliasChoices, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -16,19 +17,54 @@ class Settings(BaseSettings):
     mongodb_uri: str = Field("", env=("MONGODB_URI",))
     mongodb_host: str = Field("mongo", env=("MONGODB_HOST", "MONGO_HOST"))
     mongodb_port: int = Field(27017, env=("MONGODB_PORT",))
-    mongodb_username: str = Field("", env=("MONGODB_USERNAME", "MONGO_INITDB_ROOT_USERNAME",))
-    mongodb_password: str = Field("", env=("MONGODB_PASSWORD", "MONGO_INITDB_ROOT_PASSWORD",))
-    mongodb_db_name: str = Field("private_drive", env=("MONGODB_DB_NAME", "MONGODB_DB",))
+    mongodb_username: str = Field("", env=("MONGODB_USERNAME", "MONGO_INITDB_ROOT_USERNAME"))
+    mongodb_password: str = Field("", env=("MONGODB_PASSWORD", "MONGO_INITDB_ROOT_PASSWORD"))
+    mongodb_db_name: str = Field("private_drive", env=("MONGODB_DB_NAME", "MONGODB_DB"))
     mongodb_auth_source: str = Field("admin", env=("MONGODB_AUTH_SOURCE",))
 
-    minio_endpoint: str = Field("minio:9000", env=("MINIO_ENDPOINT",))
-    minio_access_key: str = Field("minioadmin", env=("MINIO_ACCESS_KEY", "MINIO_ROOT_USER"))
-    minio_secret_key: str = Field("minioadmin", env=("MINIO_SECRET_KEY", "MINIO_ROOT_PASSWORD"))
-    minio_secure: bool = Field(False, env=("MINIO_SECURE",))
-    minio_bucket_name: str = Field("private-drive", env=("MINIO_BUCKET_NAME",))
-    minio_force_sse: bool = Field(False, env=("MINIO_FORCE_SSE",))
-    minio_sse_strict: bool = Field(False, env=("MINIO_SSE_STRICT",))
-    file_encryption_key_base64: str = Field("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=", env=("FILE_ENCRYPTION_KEY_BASE64",))
+    # Silo (Object Storage S3 compatível, com fallback para variáveis legadas MINIO_*)
+    silo_endpoint: str = Field(
+        default="silo:9000",
+        validation_alias=AliasChoices("SILO_ENDPOINT", "MINIO_ENDPOINT"),
+    )
+    silo_access_key: str = Field(
+        default="minioadmin",
+        validation_alias=AliasChoices(
+            "SILO_ACCESS_KEY",
+            "SILO_ROOT_USER",
+            "MINIO_ACCESS_KEY",
+            "MINIO_ROOT_USER",
+        ),
+    )
+    silo_secret_key: str = Field(
+        default="minioadmin",
+        validation_alias=AliasChoices(
+            "SILO_SECRET_KEY",
+            "SILO_ROOT_PASSWORD",
+            "MINIO_SECRET_KEY",
+            "MINIO_ROOT_PASSWORD",
+        ),
+    )
+    silo_secure: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("SILO_SECURE", "MINIO_SECURE"),
+    )
+    silo_bucket_name: str = Field(
+        default="private-drive",
+        validation_alias=AliasChoices("SILO_BUCKET_NAME", "MINIO_BUCKET_NAME"),
+    )
+    silo_force_sse: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("SILO_FORCE_SSE", "MINIO_FORCE_SSE"),
+    )
+    silo_sse_strict: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("SILO_SSE_STRICT", "MINIO_SSE_STRICT"),
+    )
+    file_encryption_key_base64: str = Field(
+        "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        env=("FILE_ENCRYPTION_KEY_BASE64",),
+    )
 
     trash_retention_days: int = 30
     trash_cleanup_interval_seconds: int = 3600
@@ -48,7 +84,11 @@ class Settings(BaseSettings):
     min_tag_confidence: float = 0.15
     max_text_extraction_chars: int = 100000
 
-    model_config = SettingsConfigDict(env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file_encoding="utf-8",
+        extra="ignore",
+        populate_by_name=True,
+    )
     
     def __init__(self, **data):
         # Carrega .env.local se existir, senão .env

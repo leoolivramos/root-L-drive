@@ -22,11 +22,11 @@ class Settings(BaseSettings):
     mongodb_uri: str = "mongodb://mongo:27017"
     mongodb_db_name: str = "private_driver"
 
-    minio_endpoint: str = "minio:9000"
-    minio_access_key: str = "minioadmin"
-    minio_secret_key: str = "minioadmin"
-    minio_secure: bool = False
-    minio_bucket_name: str = "private-drive"
+    silo_endpoint: str = "silo:9000"
+    silo_access_key: str = "minioadmin"
+    silo_secret_key: str = "minioadmin"
+    silo_secure: bool = False
+    silo_bucket_name: str = "private-drive"
 
     cors_allow_origins: str = "http://localhost:5173,http://localhost:3000"
 
